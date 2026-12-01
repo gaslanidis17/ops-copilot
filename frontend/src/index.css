@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Same dark palette as the original delivery-analytics app. */
+:root {
+  --color-bg: #0f1117;
+  --color-surface: #1a1d29;
+  --color-border: #2a2e3d;
+  --color-text: #e2e8f0;
+  --color-text-muted: #94a3b8;
+  --color-primary: #3b82f6;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+  --color-success: #10b981;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

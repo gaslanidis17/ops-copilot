@@ -12,3 +12,8 @@ data/
 
 # Test cache
 .pytest_cache/
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
