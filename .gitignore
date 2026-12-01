@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local database (rebuilt from the seed script)
+data/
+
+# Secrets
+.env
+
+# Test cache
+.pytest_cache/
