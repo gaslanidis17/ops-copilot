@@ -4,7 +4,7 @@ Delivery operations analytics with an AI layer, built step by step as a personal
 
 ## Status
 
-Steps 1 to 4 of the build:
+Steps 1 to 5 of the build:
 
 - [x] FastAPI app with a health check
 - [x] SQLite database with synthetic orders (`python -m app.seed`)
@@ -13,6 +13,8 @@ Steps 1 to 4 of the build:
 - [x] `GET /late-orders`: splits a city's orders by hour, weight or courier count and shows which buckets run late (late rate, lift, share of late orders)
 - [x] React and TypeScript dashboard: KPI cards, late-rate trend per city, and a lift chart showing where late orders come from
 - [x] `POST /ask`: questions in plain English, answered by Claude calling the API as tools, with a structured answer and the exact queries it used
+- [x] `GET /heatmap`: late rate by weekday and hour for one city
+- [x] Dashboard polish: last 7 days against the 7 before (change arrows on the cards), a city table with the worst values in red, the worst city highlighted on the trend, a weekday × hour heatmap, loading states
 - [ ] Retrieval over a small ops playbook (RAG)
 - [ ] Docker and CI
 

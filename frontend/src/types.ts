@@ -38,3 +38,10 @@ export interface AskResponse {
   key_numbers: { label: string; value: string }[];
   tool_calls: { name: string; input: Record<string, unknown> }[];
 }
+
+export interface HeatCell {
+  weekday: number; // 0 = Monday ... 6 = Sunday
+  hour: number;
+  orders: number;
+  late_rate: number;
+}

@@ -1,4 +1,4 @@
-import type { AskResponse, BucketBy, DailyKpi, LateOrdersReport } from "./types";
+import type { AskResponse, BucketBy, DailyKpi, HeatCell, LateOrdersReport } from "./types";
 
 async function handle<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -17,6 +17,9 @@ export const fetchKpis = (start: string, end: string) =>
 
 export const fetchLateOrders = (city: string, start: string, end: string, by: BucketBy) =>
   getJson<LateOrdersReport>("/late-orders", { city, start, end, by });
+
+export const fetchHeatmap = (city: string, start: string, end: string) =>
+  getJson<HeatCell[]>("/heatmap", { city, start, end });
 
 export const askQuestion = (question: string) =>
   fetch("/ask", {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, Sparkles, Wrench } from "lucide-react";
+import { Loader2, Wrench } from "lucide-react";
 import { askQuestion } from "../api";
 import type { AskResponse } from "../types";
 
@@ -37,8 +37,7 @@ export function AskPanel() {
   return (
     <div className="rounded-xl border border-[#3b82f655] bg-[var(--color-surface)] p-5">
       <div className="mb-3 flex items-center gap-2">
-        <Sparkles size={18} color="#3b82f6" />
-        <h3 className="text-sm font-semibold">Ask the data</h3>
+        <h3 className="text-sm font-semibold">Ask a question</h3>
         <span className="text-xs text-[var(--color-text-muted)]">· Claude answers by querying the API above</span>
       </div>
 

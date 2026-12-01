@@ -15,6 +15,7 @@ export default defineConfig({
       "/late-orders": api,
       "/health": api,
       "/ask": api,
+      "/heatmap": api,
     },
   },
 });
