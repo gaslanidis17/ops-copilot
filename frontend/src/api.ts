@@ -1,7 +1,6 @@
-import type { BucketBy, DailyKpi, LateOrdersReport } from "./types";
+import type { AskResponse, BucketBy, DailyKpi, LateOrdersReport } from "./types";
 
-async function getJson<T>(path: string, params: Record<string, string>): Promise<T> {
-  const response = await fetch(`${path}?${new URLSearchParams(params)}`);
+async function handle<T>(response: Response): Promise<T> {
   if (!response.ok) {
     // FastAPI puts the reason in "detail"; show that instead of a bare status code.
     const body = await response.json().catch(() => ({}));
@@ -10,8 +9,18 @@ async function getJson<T>(path: string, params: Record<string, string>): Promise
   return response.json() as Promise<T>;
 }
 
+const getJson = <T,>(path: string, params: Record<string, string>) =>
+  fetch(`${path}?${new URLSearchParams(params)}`).then((r) => handle<T>(r));
+
 export const fetchKpis = (start: string, end: string) =>
   getJson<DailyKpi[]>("/kpis", { start, end });
 
 export const fetchLateOrders = (city: string, start: string, end: string, by: BucketBy) =>
   getJson<LateOrdersReport>("/late-orders", { city, start, end, by });
+
+export const askQuestion = (question: string) =>
+  fetch("/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  }).then((r) => handle<AskResponse>(r));

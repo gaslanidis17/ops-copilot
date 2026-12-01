@@ -31,3 +31,10 @@ export interface LateOrdersReport {
   late_rate: number;
   buckets: Bucket[];
 }
+
+export interface AskResponse {
+  question: string;
+  answer: string;
+  key_numbers: { label: string; value: string }[];
+  tool_calls: { name: string; input: Record<string, unknown> }[];
+}

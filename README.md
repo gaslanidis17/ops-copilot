@@ -4,7 +4,7 @@ Delivery operations analytics with an AI layer, built step by step as a personal
 
 ## Status
 
-Steps 1 to 3 of the build:
+Steps 1 to 4 of the build:
 
 - [x] FastAPI app with a health check
 - [x] SQLite database with synthetic orders (`python -m app.seed`)
@@ -12,7 +12,7 @@ Steps 1 to 3 of the build:
 - [x] Tests for both endpoints
 - [x] `GET /late-orders`: splits a city's orders by hour, weight or courier count and shows which buckets run late (late rate, lift, share of late orders)
 - [x] React and TypeScript dashboard: KPI cards, late-rate trend per city, and a lift chart showing where late orders come from
-- [ ] `/ask`: questions answered by an LLM that calls the API as tools
+- [x] `POST /ask`: questions in plain English, answered by Claude calling the API as tools, with a structured answer and the exact queries it used
 - [ ] Retrieval over a small ops playbook (RAG)
 - [ ] Docker and CI
 
@@ -24,6 +24,17 @@ source .venv/Scripts/activate   # Windows Git Bash; on macOS/Linux: source .venv
 pip install -r requirements.txt
 python -m app.seed
 pytest
+```
+
+For `/ask`, put your Anthropic key in a `.env` file in the project root (git ignores it):
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Then start the API:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
@@ -40,6 +51,11 @@ npm run dev
 Then open <http://localhost:5173>. Vite forwards the API calls to port 8000, so both run side by side with no CORS setup.
 
 ## How it's built
+
+- **Tool calling, not text-to-SQL.** `/ask` gives Claude three tools: the two analytics endpoints and `give_answer`. The model never sees the database; it can only call the same code the API runs, so every number in an answer comes from a real query, and the UI lists the calls it made.
+- **Structured output through a tool schema.** The final answer arrives as the `give_answer` tool call, so it always matches the response model (answer plus key numbers) instead of free text to parse.
+- **Guard rails.** A step limit stops a confused model from looping, and tool errors (for example a misspelt city) are sent back so the model can correct itself.
+- **Tested without the API.** The `/ask` tests replay scripted responses from a fake client, so they cost nothing and give the same result every run.
 
 - **Frontend types mirror the API.** `frontend/src/types.ts` matches the Pydantic models, so the TypeScript compiler catches a field the backend doesn't send.
 

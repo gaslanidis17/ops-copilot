@@ -14,6 +14,7 @@ export default defineConfig({
       "/kpis": api,
       "/late-orders": api,
       "/health": api,
+      "/ask": api,
     },
   },
 });

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity } from "lucide-react";
 import { fetchKpis, fetchLateOrders } from "./api";
+import { AskPanel } from "./components/AskPanel";
 import { KpiCards } from "./components/KpiCards";
 import { LateRateTrend } from "./components/LateRateTrend";
 import { LatenessBreakdown } from "./components/LatenessBreakdown";
@@ -56,6 +57,7 @@ export default function App() {
             {error}. Is the API running on port 8000?
           </div>
         )}
+        <AskPanel />
         <KpiCards rows={kpis} />
         <LateRateTrend rows={kpis} cities={cities} />
         <LatenessBreakdown report={report} cities={cities.length ? cities : [city]} city={city} by={by} onCity={setCity} onBy={setBy} />
