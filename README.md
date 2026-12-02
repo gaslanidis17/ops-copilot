@@ -1,10 +1,14 @@
 # Ops Copilot
 
+[![CI](https://github.com/gaslanidis17/ops-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/gaslanidis17/ops-copilot/actions/workflows/ci.yml)
+
 Delivery operations analytics with an AI layer, built step by step as a personal project. All data is synthetic: five invented cities and generated orders.
+
+![Dashboard: KPI cards with week-on-week change, city comparison, late-rate trend, lateness breakdown by hour and a weekday-by-hour heatmap](docs/dashboard.png)
 
 ## Status
 
-Steps 1 to 6 of the build:
+Steps 1 to 7 of the build:
 
 - [x] FastAPI app with a health check
 - [x] SQLite database with synthetic orders (`python -m app.seed`)
@@ -16,7 +20,8 @@ Steps 1 to 6 of the build:
 - [x] `GET /heatmap`: late rate by weekday and hour for one city
 - [x] Dashboard polish: last 7 days against the 7 before (change arrows on the cards), a city table with the worst values in red, the worst city highlighted on the trend, a weekday × hour heatmap, loading states
 - [x] Ops playbook search (RAG): `/ask` looks up the playbook for "what should we do" questions and lists the sections it used. `GET /playbook/search?q=...` shows what retrieval returns
-- [ ] Docker and CI
+- [x] CI: GitHub Actions runs the tests and a type-checked frontend build on every push
+- [ ] Docker
 
 ## Run it
 
