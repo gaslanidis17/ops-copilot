@@ -16,6 +16,7 @@ export default defineConfig({
       "/health": api,
       "/ask": api,
       "/heatmap": api,
+      "/playbook": api,
     },
   },
 });

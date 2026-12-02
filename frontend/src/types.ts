@@ -37,6 +37,7 @@ export interface AskResponse {
   answer: string;
   key_numbers: { label: string; value: string }[];
   tool_calls: { name: string; input: Record<string, unknown> }[];
+  sources: string[]; // playbook sections, e.g. "dinner-peak > Actions"
 }
 
 export interface HeatCell {

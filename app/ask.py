@@ -1,15 +1,19 @@
 """POST /ask: questions about the data, answered by Claude using our API as tools.
 
 How it works:
-1. The question goes to Claude with three tools: get_kpis, get_late_orders
-   and give_answer.
-2. Claude asks for data by calling the first two. We run them (the same
-   code as the HTTP endpoints, so the same SQL) and send the results back.
-3. Claude finishes by calling give_answer. Its input schema is our response
-   format, so the final answer always comes back as structured JSON.
+1. The question goes to Claude with four tools: get_kpis, get_late_orders,
+   search_playbook and give_answer.
+2. Claude asks for data with the first two. We run them (the same code as
+   the HTTP endpoints, so the same SQL) and send the results back.
+3. For "what should we do" questions it searches the ops playbook. That's
+   the RAG part: we retrieve the matching rules and hand them to the model,
+   so its advice comes from our documents and not from its general knowledge.
+4. Claude finishes by calling give_answer. Its input schema is our response
+   format, so the final answer always comes back as structured JSON, with
+   the playbook sections it relied on listed as sources.
 
-The model never sees the database. It can only read what the tools return,
-which is why the answer's numbers can be traced to real queries.
+The model never sees the database or the files. It can only read what the
+tools return, which is why every number and rule can be traced back.
 """
 import json
 import os
@@ -22,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from app.kpis import get_kpis
 from app.late_orders import late_orders
+from app.playbook import search as search_playbook
 
 load_dotenv()  # reads ANTHROPIC_API_KEY from .env, which git ignores
 
@@ -43,8 +48,16 @@ Definitions:
 
 Rules:
 - Always get numbers from the tools. Never estimate or invent a figure.
+- For questions about what to do, rules, thresholds or who owns something, call
+  search_playbook and base the recommendation on what it returns. If the playbook
+  has nothing relevant, say so instead of inventing a policy.
+- Search results are only the best matches, not the whole playbook. If something is
+  missing from them, search again with other words, or say you didn't find it.
+  Never claim the playbook doesn't cover something.
+- List every playbook section you relied on in give_answer's sources.
 - If the question needs a date range and none is given, use the whole month.
-- Keep the answer short: two to four sentences an operations manager can act on.
+- Keep the answer short: at most four sentences an operations manager can act on.
+- Only fetch data you will use in the answer.
 - Always finish by calling give_answer."""
 
 TOOLS = [
@@ -77,20 +90,36 @@ TOOLS = [
         },
     },
     {
+        "name": "search_playbook",
+        "description": "Keyword search over the company's ops playbook (rules, thresholds, actions, owners). "
+                       "Returns the best-matching sections. Use specific words, e.g. 'dinner peak courier bonus'.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"query": {"type": "string"}},
+            "required": ["query"],
+        },
+    },
+    {
         "name": "give_answer",
         "description": "Return the final answer to the user. Call this exactly once, at the end.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "answer": {"type": "string", "description": "Two to four sentences."},
+                "answer": {"type": "string", "description": "At most four sentences."},
                 "key_numbers": {
                     "type": "array",
-                    "description": "The figures the answer relies on, taken from tool results.",
+                    "description": "The two to four figures the answer relies most on, taken from tool results.",
+                    "maxItems": 4,
                     "items": {
                         "type": "object",
                         "properties": {"label": {"type": "string"}, "value": {"type": "string"}},
                         "required": ["label", "value"],
                     },
+                },
+                "sources": {
+                    "type": "array",
+                    "description": "Playbook sections used, as 'doc > section', copied from search_playbook results.",
+                    "items": {"type": "string"},
                 },
             },
             "required": ["answer", "key_numbers"],
@@ -118,10 +147,18 @@ class AskResponse(BaseModel):
     answer: str
     key_numbers: list[KeyNumber]
     tool_calls: list[ToolCall]  # shown in the UI, so the user can see where the numbers came from
+    sources: list[str] = []     # playbook sections the advice is based on
 
 
 def run_tool(name: str, args: dict[str, Any]) -> Any:
-    """Runs one data tool by calling the same functions the HTTP endpoints use."""
+    """Runs one tool by calling the same functions the HTTP endpoints use."""
+    if name == "search_playbook":
+        # Five passages, not three: with three, a whole section ("Who owns it") could be cut off
+        # and the model would wrongly report that the playbook doesn't cover it.
+        hits = search_playbook(args["query"], k=5)
+        if not hits:
+            return {"results": [], "note": "nothing in the playbook matches; try other words"}
+        return {"results": [{"source": f"{p.doc} > {p.section}", "text": p.text} for p in hits]}
     start, end = date.fromisoformat(args["start"]), date.fromisoformat(args["end"])
     if name == "get_kpis":
         return [row.model_dump(mode="json") for row in get_kpis(start=start, end=end, city=args.get("city"))]
@@ -164,6 +201,7 @@ def ask(request: AskRequest, client: Any) -> AskResponse:
                     answer=block.input["answer"],
                     key_numbers=[KeyNumber(**n) for n in block.input.get("key_numbers", [])],
                     tool_calls=calls,
+                    sources=block.input.get("sources", []),
                 )
             calls.append(ToolCall(name=block.name, input=block.input))
             try:

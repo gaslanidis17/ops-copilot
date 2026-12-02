@@ -79,3 +79,31 @@ def test_missing_api_key_is_a_clear_503(db, monkeypatch):
     response = db.post("/ask", json={"question": "Why is Eastvale late?"})
     assert response.status_code == 503
     assert "ANTHROPIC_API_KEY" in response.json()["detail"]
+
+
+def test_playbook_search_feeds_the_answer_and_its_sources(db):
+    fake = FakeClient([
+        [tool_use("t1", "search_playbook", {"query": "dinner peak courier bonus"})],
+        [tool_use("t2", "give_answer", {
+            "answer": "Add a 19:00-21:00 courier bonus in Eastvale.",
+            "key_numbers": [],
+            "sources": ["dinner-peak > Actions"],
+        })],
+    ])
+    result = ask(AskRequest(question="What should we do about Eastvale's dinner peak?"), client=fake)
+
+    # The retrieved playbook text must reach the model, with its source label.
+    tool_result = fake.sent[1]["messages"][-1]["content"][0]
+    assert "dinner-peak > Actions" in tool_result["content"]
+    assert "peak-hour courier bonus" in tool_result["content"]
+    assert result.sources == ["dinner-peak > Actions"]
+
+
+def test_empty_playbook_search_tells_the_model(db):
+    fake = FakeClient([
+        [tool_use("t1", "search_playbook", {"query": "quantum chromodynamics"})],
+        [tool_use("t2", "give_answer", {"answer": "The playbook doesn't cover that.", "key_numbers": []})],
+    ])
+    result = ask(AskRequest(question="What is our quantum policy?"), client=fake)
+    assert "nothing in the playbook matches" in fake.sent[1]["messages"][-1]["content"][0]["content"]
+    assert result.sources == []

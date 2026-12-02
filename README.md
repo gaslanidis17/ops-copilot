@@ -4,7 +4,7 @@ Delivery operations analytics with an AI layer, built step by step as a personal
 
 ## Status
 
-Steps 1 to 5 of the build:
+Steps 1 to 6 of the build:
 
 - [x] FastAPI app with a health check
 - [x] SQLite database with synthetic orders (`python -m app.seed`)
@@ -15,7 +15,7 @@ Steps 1 to 5 of the build:
 - [x] `POST /ask`: questions in plain English, answered by Claude calling the API as tools, with a structured answer and the exact queries it used
 - [x] `GET /heatmap`: late rate by weekday and hour for one city
 - [x] Dashboard polish: last 7 days against the 7 before (change arrows on the cards), a city table with the worst values in red, the worst city highlighted on the trend, a weekday × hour heatmap, loading states
-- [ ] Retrieval over a small ops playbook (RAG)
+- [x] Ops playbook search (RAG): `/ask` looks up the playbook for "what should we do" questions and lists the sections it used. `GET /playbook/search?q=...` shows what retrieval returns
 - [ ] Docker and CI
 
 ## Run it
@@ -54,7 +54,8 @@ Then open <http://localhost:5173>. Vite forwards the API calls to port 8000, so 
 
 ## How it's built
 
-- **Tool calling, not text-to-SQL.** `/ask` gives Claude three tools: the two analytics endpoints and `give_answer`. The model never sees the database; it can only call the same code the API runs, so every number in an answer comes from a real query, and the UI lists the calls it made.
+- **Tool calling, not text-to-SQL.** `/ask` gives Claude four tools: the two analytics endpoints, `search_playbook` and `give_answer`. The model never sees the database; it can only call the same code the API runs, so every number in an answer comes from a real query, and the UI lists the calls it made.
+- **Retrieval over a playbook (RAG).** `playbook/` holds six short Markdown files of invented operating rules. Each `##` section is one passage, ranked with BM25 keyword scoring written in about 40 lines (`app/playbook.py`). For "what should we do" questions the model searches it and must list the sections it used, so advice comes from the documents, not the model's general knowledge. BM25 needs no extra API and gives the same result every time; it doesn't know synonyms ("losing" vs "leaving"), which is where embeddings would come in at a larger scale.
 - **Structured output through a tool schema.** The final answer arrives as the `give_answer` tool call, so it always matches the response model (answer plus key numbers) instead of free text to parse.
 - **Guard rails.** A step limit stops a confused model from looping, and tool errors (for example a misspelt city) are sent back so the model can correct itself.
 - **Tested without the API.** The `/ask` tests replay scripted responses from a fake client, so they cost nothing and give the same result every run.

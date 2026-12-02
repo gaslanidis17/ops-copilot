@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, Wrench } from "lucide-react";
+import { BookOpen, Loader2, Wrench } from "lucide-react";
 import { askQuestion } from "../api";
 import type { AskResponse } from "../types";
 
 const SUGGESTIONS = [
   "Why is Eastvale late so often?",
+  "What should we do about Eastvale's dinner peak?",
   "Which city is doing best, and why?",
   "Do heavy orders cause lateness in Riverton?",
 ];
@@ -38,7 +39,7 @@ export function AskPanel() {
     <div className="rounded-xl border border-[#3b82f655] bg-[var(--color-surface)] p-5">
       <div className="mb-3 flex items-center gap-2">
         <h3 className="text-sm font-semibold">Ask a question</h3>
-        <span className="text-xs text-[var(--color-text-muted)]">· Claude answers by querying the API above</span>
+        <span className="text-xs text-[var(--color-text-muted)]">· Claude answers from the data above and the ops playbook</span>
       </div>
 
       <form onSubmit={onSubmit} className="flex gap-2">
@@ -84,11 +85,25 @@ export function AskPanel() {
             </div>
           )}
 
+          {/* Which playbook rules the advice came from (the retrieved passages). */}
+          {result.sources.length > 0 && (
+            <div className="border-t border-[var(--color-border)] pt-3">
+              <p className="mb-2 flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                <BookOpen size={12} /> Playbook used
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {result.sources.map((src) => (
+                  <span key={src} className="rounded-md bg-[var(--color-bg)] px-2 py-1 text-xs">{src}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Showing the tool calls makes the answer checkable: these are the exact queries behind it. */}
           {result.tool_calls.length > 0 && (
             <div className="border-t border-[var(--color-border)] pt-3">
               <p className="mb-2 flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                <Wrench size={12} /> Data used
+                <Wrench size={12} /> Tools called
               </p>
               {result.tool_calls.map((c, i) => (
                 <code key={i} className="block text-xs text-[var(--color-text-muted)]">
