@@ -107,3 +107,21 @@ def test_empty_playbook_search_tells_the_model(db):
     result = ask(AskRequest(question="What is our quantum policy?"), client=fake)
     assert "nothing in the playbook matches" in fake.sent[1]["messages"][-1]["content"][0]["content"]
     assert result.sources == []
+
+
+def test_daily_limit_blocks_after_the_cap(monkeypatch):
+    import app.ask as ask_module
+    monkeypatch.setattr(ask_module, "DAILY_LIMIT", 2)
+    monkeypatch.setattr(ask_module, "_usage", {"day": None, "count": 0})
+    ask_module.use_daily_quota()
+    ask_module.use_daily_quota()
+    with pytest.raises(HTTPException) as error:
+        ask_module.use_daily_quota()
+    assert error.value.status_code == 429
+
+
+def test_no_limit_by_default(monkeypatch):
+    import app.ask as ask_module
+    monkeypatch.setattr(ask_module, "DAILY_LIMIT", 0)
+    for _ in range(100):
+        ask_module.use_daily_quota()

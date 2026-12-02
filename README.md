@@ -12,7 +12,7 @@ Asking a question: Claude pulls the numbers through the API, looks up what to do
 
 ## Status
 
-Steps 1 to 7 of the build:
+Steps 1 to 8 of the build:
 
 - [x] FastAPI app with a health check
 - [x] SQLite database with synthetic orders (`python -m app.seed`)
@@ -25,7 +25,7 @@ Steps 1 to 7 of the build:
 - [x] Dashboard polish: last 7 days against the 7 before (change arrows on the cards), a city table with the worst values in red, the worst city highlighted on the trend, a weekday × hour heatmap, loading states
 - [x] Ops playbook search (RAG): `/ask` looks up the playbook for "what should we do" questions and lists the sections it used. `GET /playbook/search?q=...` shows what retrieval returns
 - [x] CI: GitHub Actions runs the tests and a type-checked frontend build on every push
-- [ ] Docker
+- [x] Docker: one image serves the API and the built dashboard; the database is generated on startup. CI builds the image on every push
 
 ## Run it
 
@@ -60,6 +60,16 @@ npm run dev
 ```
 
 Then open <http://localhost:5173>. Vite forwards the API calls to port 8000, so both run side by side with no CORS setup.
+
+## Run it with Docker
+
+```bash
+docker build -t ops-copilot .
+docker run -p 8000:8000 --env-file .env ops-copilot
+```
+
+Then open http://localhost:8000. Without a `.env` the dashboard works and only `/ask` is disabled.
+Set `OPS_ASK_DAILY_LIMIT` (for example `25`) to cap how many questions a public deployment answers per day.
 
 ## How it's built
 

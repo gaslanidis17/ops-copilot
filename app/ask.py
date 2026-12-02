@@ -17,7 +17,8 @@ tools return, which is why every number and rule can be traced back.
 """
 import json
 import os
-from datetime import date
+import threading
+from datetime import date, datetime, timezone
 from typing import Any
 
 from dotenv import load_dotenv
@@ -34,6 +35,26 @@ router = APIRouter()
 
 MODEL = os.environ.get("OPS_MODEL", "claude-haiku-5-5")
 MAX_STEPS = 6  # tool round-trips before we give up, so a confused model can't loop forever
+
+# A public demo spends my API credits, so it gets a daily cap (set on the host,
+# e.g. OPS_ASK_DAILY_LIMIT=25). Unset or 0 means no limit, for local use.
+# The count lives in memory, so it also resets when the server restarts.
+DAILY_LIMIT = int(os.environ.get("OPS_ASK_DAILY_LIMIT", "0"))
+_usage = {"day": None, "count": 0}
+_usage_lock = threading.Lock()
+
+
+def use_daily_quota() -> None:
+    """Counts one question, or raises 429 when today's limit is used up."""
+    if DAILY_LIMIT <= 0:
+        return
+    today = datetime.now(timezone.utc).date()
+    with _usage_lock:
+        if _usage["day"] != today:
+            _usage.update(day=today, count=0)
+        if _usage["count"] >= DAILY_LIMIT:
+            raise HTTPException(status_code=429, detail="the demo's daily question limit is used up; try again tomorrow")
+        _usage["count"] += 1
 
 SYSTEM_PROMPT = """You are an operations analyst for a food delivery company.
 You answer questions about delivery performance using only the tools provided.
@@ -170,14 +191,16 @@ def run_tool(name: str, args: dict[str, Any]) -> Any:
 def get_client():
     """Creates the Anthropic client. Tests replace this with a fake."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise HTTPException(status_code=503, detail="ANTHROPIC_API_KEY is not set (add it to .env)")
+        raise HTTPException(status_code=503, detail="ANTHROPIC_API_KEY is not set (add it to .env locally, or to the host's environment variables)")
     from anthropic import Anthropic
     return Anthropic()
 
 
 @router.post("/ask", response_model=AskResponse)
 def ask_endpoint(request: AskRequest):
-    return ask(request, get_client())
+    client = get_client()   # 503 first if there's no key, so a missing key doesn't use up the quota
+    use_daily_quota()
+    return ask(request, client)
 
 
 def ask(request: AskRequest, client: Any) -> AskResponse:
