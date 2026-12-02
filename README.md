@@ -6,6 +6,10 @@ Delivery operations analytics with an AI layer, built step by step as a personal
 
 ![Dashboard: KPI cards with week-on-week change, city comparison, late-rate trend, lateness breakdown by hour and a weekday-by-hour heatmap](docs/dashboard.png)
 
+Asking a question: Claude pulls the numbers through the API, looks up what to do in the ops playbook, and lists both, so every figure and recommendation can be checked.
+
+![The ask panel answering "What should we do about Eastvale's dinner peak?" with late-rate figures, the playbook sections used and the tool calls made](docs/ask.png)
+
 ## Status
 
 Steps 1 to 7 of the build:
