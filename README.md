@@ -4,6 +4,8 @@
 
 Delivery operations analytics with an AI layer, built step by step as a personal project. All data is synthetic: five invented cities and generated orders.
 
+**[Live demo](https://ops-copilot-tdb2.onrender.com)** (free hosting, so the first load can take up to a minute while the server wakes up; the question box answers up to 20 questions a day).
+
 ![Dashboard: KPI cards with week-on-week change, city comparison, late-rate trend, lateness breakdown by hour and a weekday-by-hour heatmap](docs/dashboard.png)
 
 Asking a question: Claude pulls the numbers through the API, looks up what to do in the ops playbook, and lists both, so every figure and recommendation can be checked.
